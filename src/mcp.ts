@@ -1,5 +1,6 @@
 import { EXAMPLES } from "../lib/examples";
 import { schemaOf } from "../lib/schema-of";
+import { GOLF_BEST_EXAMPLE, GOLF_COURSE_EXAMPLE } from "../golf/examples";
 import { Hono } from "hono";
 import { Env } from "../lib/store";
 import { ZONES } from "../lib/zones";
@@ -148,7 +149,7 @@ const TOOLS: ToolDef[] = [
       "current values. Default window is the last 24h (last ~400 days for capacity, which is annual). Max window " +
       "31 days per call (400 for capacity); paginate with start/end for more. Metrics: price (wholesale, local " +
       "currency per MWh), demand (MW), generation (per fuel, 'fuel' field set; % or MW depending on zone; GB and US-CAISO only), " +
-      "carbon-intensity (gCO2/kWh; GB only), interchange (net imports, MW), capacity (installed MW per fuel; European " +
+      "carbon-intensity (gCO2/kWh; GB only), interchange (MW; positive = power flowing out of the zone, one row per neighbour in Europe), capacity (installed MW per fuel; European " +
       "zones only). " + AUTH_NOTE,
     inputSchema: {
       type: "object",
@@ -188,6 +189,68 @@ const TOOLS: ToolDef[] = [
   },
 ];
 
+const GOLF_REGIONS = ["north-america", "latin-america", "uk-ireland", "europe", "middle-east", "africa", "asia", "oceania"];
+const unitsProp = { type: "string", enum: ["metric", "imperial"], description: "Default metric." };
+const LIGHTNING_NOTE = "'lightning' is 'unknown' where the source gives no thunder data (most courses outside the US): never present that as safe. ";
+TOOLS.push(
+  {
+    name: "list_golf_courses",
+    title: "List golf courses",
+    description: "Find the id of a famous golf course for the golf weather tools. 114 courses worldwide; filter by region, country or part of a name. Free, no credentials needed.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        region: { type: "string", enum: GOLF_REGIONS },
+        country: { type: "string", description: "Two-letter country code, e.g. US, GB, IE." },
+        search: { type: "string", description: "Part of a course name or place." },
+      },
+      additionalProperties: false,
+    },
+    annotations: readOnly,
+    gated: false,
+  },
+  {
+    name: "get_golf_weather",
+    title: "Golf weather for a course",
+    description:
+      "Golf forecast for one famous course: conditions now, hourly rows, about 9 days ahead, sunrise and sunset, the best 4-hour tee window each day and a 0-100 " +
+      "playability score with reasons. Use for 'when should I tee off at Pebble Beach'. " + LIGHTNING_NOTE + AUTH_NOTE,
+    inputSchema: {
+      type: "object",
+      properties: {
+        course: { type: "string", description: "Course id from list_golf_courses, e.g. pebble-beach." },
+        units: unitsProp,
+        hours: { type: "integer", minimum: 0, maximum: 60, description: "Hourly rows. Default 24 via MCP." },
+        api_key: apiKeyProp,
+      },
+      required: ["course"],
+      additionalProperties: false,
+    },
+    annotations: readOnly,
+    gated: true,
+  },
+  {
+    name: "find_best_golf_weather",
+    title: "Best golf weather for a date",
+    description:
+      "Ranks famous golf courses by playing weather for one date. Use for 'where in Europe is the best golf weather on Saturday'. " + LIGHTNING_NOTE + AUTH_NOTE,
+    inputSchema: {
+      type: "object",
+      properties: {
+        date: { type: "string", description: "YYYY-MM-DD, local to each course. Default tomorrow; up to about 9 days ahead." },
+        region: { type: "string", enum: GOLF_REGIONS },
+        country: { type: "string", description: "Two-letter country code." },
+        limit: { type: "integer", minimum: 1, maximum: 50, description: "Default 10." },
+        units: unitsProp,
+        api_key: apiKeyProp,
+      },
+      additionalProperties: false,
+    },
+    annotations: readOnly,
+    gated: true,
+  }
+);
+
 // Public view of a tool (drop the internal `gated` flag).
 // outputSchema derived from real responses (src/lib/examples.ts). structuredContent
 // is the API body, so the same example describes both.
@@ -196,7 +259,7 @@ const TOOL_EXAMPLE: Record<string, string> = {
   get_zone_brief: "brief", get_history: "history", get_map_snapshot: "snapshot",
 };
 const publicTool = ({ gated: _g, ...t }: ToolDef) => {
-  const ex = EXAMPLES[TOOL_EXAMPLE[t.name]];
+  const ex = t.name === "get_golf_weather" ? GOLF_COURSE_EXAMPLE : t.name === "find_best_golf_weather" ? GOLF_BEST_EXAMPLE : EXAMPLES[TOOL_EXAMPLE[t.name]];
   const schema = ex === undefined ? undefined : schemaOf(ex);
   return schema && schema.type === "object" ? { ...t, outputSchema: schema } : t;
 };
@@ -408,6 +471,16 @@ async function runTool(
         str("api_key")
       );
     }
+    case "list_golf_courses":
+      return callApi(app, c, "/weather/golf/courses", { region: str("region"), country: str("country"), search: str("search") });
+    case "get_golf_weather": {
+      const course = str("course");
+      if (!course || !/^[a-z0-9-]+$/i.test(course)) return { rpcErrorCode: E_INVALID_PARAMS, message: "course must be an id from list_golf_courses" };
+      const hours = int("hours");
+      return callApi(app, c, `/weather/golf/${course.toLowerCase()}`, { units: str("units"), hours: hours ?? 24 }, str("api_key"));
+    }
+    case "find_best_golf_weather":
+      return callApi(app, c, "/weather/golf/best", { date: str("date"), region: str("region"), country: str("country"), limit: int("limit"), units: str("units") }, str("api_key"));
     default:
       return { rpcErrorCode: E_INVALID_PARAMS, message: `unknown tool '${name}'` };
   }
@@ -422,7 +495,7 @@ export function mcpRoutes(app: Hono<{ Bindings: Env }>) {
 
   const serverInfo = (c: any) => ({
     name: SERVER_NAME,
-    title: "GridHub Electricity Market Data",
+    title: "GridHub Data",
     version: c.env.API_VERSION ?? "1",
   });
 
@@ -431,7 +504,8 @@ export function mcpRoutes(app: Hono<{ Bindings: Env }>) {
     "interconnector flows and installed capacity — for 25 grid zones across the US, Europe, " +
     "Great Britain and Australia, in one normalised JSON schema. Generation mix is published for GB and US-CAISO only and carbon intensity for GB only; other zones omit those metrics. Every response carries its source attribution " +
     "and licence; repeat them when presenting data. Start with get_zone_brief for 'right now' questions and " +
-    "get_history for time series. " + AUTH_NOTE;
+    "get_history for time series. GridHub also has golf weather for 114 famous courses: list_golf_courses for ids, " +
+    "get_golf_weather for one course, find_best_golf_weather to compare. " + LIGHTNING_NOTE + AUTH_NOTE;
 
   // Legacy (2025-xx) clients open a GET stream for server-initiated messages;
   // 2026-07-28 removed it. 405 is the specified answer either way. The body
