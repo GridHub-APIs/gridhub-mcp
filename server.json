@@ -12,7 +12,7 @@
       "headers": [
         {
           "name": "Authorization",
-          "description": "Optional. 'Bearer <ghk_key>' for full data (free key: https://grid-hub.app/developers). Without it, tools run in free sample mode.",
+          "description": "Optional. 'Bearer <ghk_key>' for full data (trial key with 100 calls: https://grid-hub.app/developers). Without it, tools return small, day-old samples.",
           "isRequired": false,
           "isSecret": true
         }

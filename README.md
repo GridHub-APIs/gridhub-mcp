@@ -26,10 +26,10 @@ A positive `interchange` value means power flowing **out** of the zone you asked
 
 ## Access
 
-Three levels, no signup needed to start:
+No signup needed to start:
 
-1. **Sample mode** — connect with no credentials. Tools return real, current data, truncated (history capped at 50 rows; brief returns one context block; golf returns two days and three hours). Results are clearly marked.
-2. **Free API key** — 500 requests/day. Instant email signup at [grid-hub.app/developers](https://grid-hub.app/developers#free-key), or `POST https://api.grid-hub.app/v1/keys/signup` with `{"email": "..."}`. Send as `Authorization: Bearer <ghk_key>`.
+1. **Samples** — connect with no credentials. Tools return a few real values, at least 24 hours old, so you can see the format. Results are clearly marked.
+2. **Free trial key** — 100 calls in total. Instant email signup at [grid-hub.app/developers](https://grid-hub.app/developers#free-key), or `POST https://api.grid-hub.app/v1/keys/signup` with `{"email": "..."}`. Send as `Authorization: Bearer <ghk_key>`.
 3. **x402 pay-per-call** — USDC on Base, $0.001–$0.02 per call, via the `X-PAYMENT` header. See [the x402 flow](https://grid-hub.app/developers).
 
 ## Setup
