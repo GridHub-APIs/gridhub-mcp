@@ -258,7 +258,7 @@ TOOLS.push({
   description:
     "Checks one name against the US (OFAC), UK and EU sanctions lists: people, companies, ships and aircraft. Finds spelling variants, other word orders, aliases and other scripts. " +
     "Use for 'is this supplier on a sanctions list'. Report a hit as a possible match that a person must check against the official list, and never say that no match clears someone. " +
-    "Say when the lists were checked. The EU list covers asset freezes only. Costs $0.02, or 10 calls of a trial key. Searched names are not stored. " +
+    "Say when the lists were checked. The EU list covers asset freezes only. Costs $0.01, or 10 calls of a trial key. Searched names are not stored. " +
     "Without credentials it returns a fixed example, not a result for the name. " + AUTH_NOTE,
   inputSchema: {
     type: "object",
@@ -395,7 +395,7 @@ async function callApi(
     if (!hasCreds) {
       notes.push(path.includes("/sanctions/")
         ? "SAMPLE MODE: no credentials were supplied, so this is a FIXED EXAMPLE and says nothing about the name that was asked. Tell the user that the name was NOT checked. " +
-          "To check it, send 'Authorization: Bearer <ghk_key>' (free trial key at https://grid-hub.app/developers; one check takes 10 of its 100 calls) or pay $0.02 with x402."
+          "To check it, send 'Authorization: Bearer <ghk_key>' (free trial key at https://grid-hub.app/developers; one check takes 10 of its 100 calls) or pay $0.01 with x402."
         : "SAMPLE MODE: no credentials were supplied, so this is a small free sample and NOT current data. Tell the user so. " +
           "For complete, current data, send 'Authorization: Bearer <ghk_key>' on the MCP connection — free trial key (100 calls) at " +
           "https://grid-hub.app/developers — or pay per call with x402."
