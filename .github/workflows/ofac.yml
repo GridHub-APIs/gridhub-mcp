@@ -1,0 +1,61 @@
+# The US Treasury's sanctions lists, copied unchanged every six hours. Its server does not accept
+# connections from Cloudflare Workers, where the GridHub API runs.
+# Files, download time and checksums are on the "ofac" branch.
+name: OFAC lists
+on:
+  schedule:
+    - cron: "17 1,7,13,19 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [".github/workflows/ofac.yml"]
+permissions:
+  contents: write
+concurrency: ofac
+jobs:
+  copy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Download, check and publish
+        env:
+          TOKEN: ${{ github.token }}
+          BASE: https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports
+        run: |
+          set -euo pipefail
+          mkdir lists && cd lists
+          # name and smallest believable size in bytes
+          while read -r name min; do
+            curl -fsSL --retry 4 --retry-delay 20 --retry-all-errors --max-time 180 \
+              -A "GridHub/1.0 (+https://grid-hub.app/contact)" -D "$name.head" -o "$name.CSV" "$BASE/$name.CSV"
+            size=$(stat -c %s "$name.CSV")
+            if [ "$size" -lt "$min" ]; then echo "$name.CSV has only $size bytes"; exit 1; fi
+            if ! head -c 1 "$name.CSV" | grep -q '[0-9]'; then echo "$name.CSV does not start with a number"; exit 1; fi
+          done <<'LIST'
+          SDN 3000000
+          ALT 500000
+          ADD 800000
+          CONS_PRIM 100000
+          CONS_ALT 20000
+          CONS_ADD 15000
+          LIST
+          python3 - <<'PY'
+          import email.utils, glob, hashlib, json, re, time
+          files, newest = {}, 0
+          for path in sorted(glob.glob("*.CSV")):
+              files[path] = hashlib.sha256(open(path, "rb").read()).hexdigest()
+              dates = re.findall(r"(?im)^last-modified:\s*(.+?)\s*$", open(path[:-4] + ".head").read())
+              if dates:
+                  newest = max(newest, email.utils.parsedate_to_datetime(dates[-1]).timestamp())
+          assert len(files) == 6 and newest > 0, "a file or its date is missing"
+          json.dump({"source": "https://sanctionslistservice.ofac.treas.gov", "fetched_at": int(time.time()),
+                     "last_modified": int(newest), "sha256": files}, open("meta.json", "w"), indent=1)
+          PY
+          rm -- *.head
+          cat meta.json
+          # Always one single commit, so the repository does not grow.
+          git init -q -b ofac
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A && git commit -q -m "OFAC lists, unchanged copies"
+          git push -q --force "${PUSH_URL:-https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git}" ofac
