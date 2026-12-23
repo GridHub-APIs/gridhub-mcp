@@ -1,12 +1,14 @@
 # GridHub MCP Server
 
-Live and historical electricity market data and golf weather for AI agents, over the [Model Context Protocol](https://modelcontextprotocol.io).
+Live and historical electricity market data, golf weather and sanctions screening for AI agents, over the [Model Context Protocol](https://modelcontextprotocol.io).
 
 **Endpoint:** `https://api.grid-hub.app/mcp` — hosted, Streamable HTTP, stateless. Nothing to install.
 
 **Electricity:** 25 grid zones — US ISOs (CAISO, ERCOT, PJM, MISO, NYISO, ISO-NE, SPP), 12 European bidding zones, Great Britain, and the five Australian NEM regions — normalised into one JSON schema. Sourced from EIA, ENTSO-E, NESO, Elexon and AEMO; every response carries its licence and attribution.
 
 **Golf weather:** 114 famous courses worldwide, with hourly forecasts, a 0-100 playability score and the best four hours to play each day. Sourced from MET Norway (CC BY 4.0), with gusts, thunder chance and alerts from the US National Weather Service for US courses.
+
+**Sanctions screening:** one name against the US (OFAC), UK and EU lists. Finds spelling variants, aliases and other scripts, and says when each list was last checked. It is an aid, not a legal decision: a possible match needs a check by a person, and no match does not clear anyone. The EU list covers asset freezes only. Searched names are not stored. [What it finds and what it cannot do](https://grid-hub.app/compliance).
 
 ## Tools
 
@@ -21,6 +23,7 @@ Live and historical electricity market data and golf weather for AI agents, over
 | `get_golf_weather` | Forecast for one course: now, hourly, about 9 days ahead, best 4-hour tee window per day, score with reasons |
 | `find_best_golf_weather` | Courses ranked by playing weather for one date; filter by region or country |
 | `list_golf_courses` | Course ids, names and positions (free) |
+| `screen_sanctions` | Possible matches for a person, company, ship or aircraft on three sanctions lists, with score, list reference, programs and birth years |
 
 A positive `interchange` value means power flowing **out** of the zone you asked about. `lightning: "unknown"` means the source has no thunder data for that course. It does not mean safe.
 
@@ -28,8 +31,8 @@ A positive `interchange` value means power flowing **out** of the zone you asked
 
 No signup needed to start:
 
-1. **Samples** — connect with no credentials. Tools return a few real values, at least 24 hours old, so you can see the format. Results are clearly marked.
-2. **Free trial key** — 100 calls in total. Instant email signup at [grid-hub.app/developers](https://grid-hub.app/developers#free-key), or `POST https://api.grid-hub.app/v1/keys/signup` with `{"email": "..."}`. Send as `Authorization: Bearer <ghk_key>`.
+1. **Samples** — connect with no credentials. Tools return a few real values, at least 24 hours old, so you can see the format. The sanctions tool returns a fixed example. Results are clearly marked.
+2. **Free trial key** — 100 calls in total; a sanctions check takes 10. Instant email signup at [grid-hub.app/developers](https://grid-hub.app/developers#free-key), or `POST https://api.grid-hub.app/v1/keys/signup` with `{"email": "..."}`. Send as `Authorization: Bearer <ghk_key>`.
 3. **x402 pay-per-call** — USDC on Base, $0.001–$0.02 per call, via the `X-PAYMENT` header. See [the x402 flow](https://grid-hub.app/developers).
 
 ## Setup

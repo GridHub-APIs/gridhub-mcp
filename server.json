@@ -1,9 +1,9 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "app.grid-hub/gridhub",
-  "title": "GridHub: Electricity and Golf Weather Data",
-  "description": "Live and historical electricity prices and demand for 25 grids; golf weather for 114 famous courses.",
-  "version": "1.1.0",
+  "title": "GridHub: Electricity, Golf Weather, Sanctions",
+  "description": "Electricity prices for 25 grids, golf weather for 114 courses and US, UK and EU sanctions screening.",
+  "version": "1.2.0",
   "websiteUrl": "https://grid-hub.app/developers#mcp",
   "remotes": [
     {

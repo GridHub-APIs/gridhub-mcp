@@ -1,5 +1,6 @@
 import { EXAMPLES } from "../lib/examples";
 import { schemaOf } from "../lib/schema-of";
+import { SCREEN_EXAMPLE } from "../sanctions/examples";
 import { GOLF_BEST_EXAMPLE, GOLF_COURSE_EXAMPLE } from "../golf/examples";
 import { Hono } from "hono";
 import { Env } from "../lib/store";
@@ -59,14 +60,14 @@ const apiKeyProp = {
   description:
     "Optional GridHub API key (ghk_...). Prefer sending it as an 'Authorization: Bearer <key>' HTTP header " +
     "on the MCP connection; use this argument only if your client cannot set headers. " +
-    "Without a key the tool runs in free sample mode (truncated output).",
+    "Without a key the tool runs in sample mode (a few old values).",
 };
 
 const AUTH_NOTE =
-  "Authentication: send 'Authorization: Bearer <ghk_key>' on the MCP connection (free key, 500 requests/day, " +
+  "Authentication: send 'Authorization: Bearer <ghk_key>' on the MCP connection (free trial key, 100 calls in total, " +
   "instant email signup at https://grid-hub.app/developers), or pay per call with x402 (USDC on Base) via the " +
-  "X-PAYMENT header. With no credentials, data tools run in free sample mode: real, current data but truncated " +
-  "(history capped at 50 rows; brief returns one context block). Sample results are clearly marked.";
+  "X-PAYMENT header. With no credentials, data tools run in sample mode: a few real values that are at least " +
+  "24 hours old, so never present them as current. Golf samples show only the last hour and day of the forecast. Sample results are clearly marked.";
 
 type ToolDef = {
   name: string;
@@ -162,7 +163,7 @@ const TOOLS: ToolDef[] = [
           type: "integer",
           minimum: 1,
           maximum: MCP_HISTORY_MAX,
-          description: `Max rows (default ${MCP_HISTORY_DEFAULT}, max ${MCP_HISTORY_MAX} via MCP; sample mode caps at 50).`,
+          description: `Max rows (default ${MCP_HISTORY_DEFAULT}, max ${MCP_HISTORY_MAX} via MCP; sample mode always returns 3 old rows).`,
         },
         api_key: apiKeyProp,
       },
@@ -251,6 +252,32 @@ TOOLS.push(
   }
 );
 
+TOOLS.push({
+  name: "screen_sanctions",
+  title: "Sanctions screening",
+  description:
+    "Checks one name against the US (OFAC), UK and EU sanctions lists: people, companies, ships and aircraft. Finds spelling variants, other word orders, aliases and other scripts. " +
+    "Use for 'is this supplier on a sanctions list'. Report a hit as a possible match that a person must check against the official list, and never say that no match clears someone. " +
+    "Say when the lists were checked. The EU list covers asset freezes only. Costs $0.02, or 10 calls of a trial key. Searched names are not stored. " +
+    "Without credentials it returns a fixed example, not a result for the name. " + AUTH_NOTE,
+  inputSchema: {
+    type: "object",
+    properties: {
+      name: { type: "string", description: "Name to check, in any script. Needed unless imo is given." },
+      imo: { type: "string", description: "7-digit IMO number of a ship." },
+      type: { type: "string", enum: ["person", "company", "ship", "aircraft"], description: "Default: all types." },
+      country: { type: "string", description: "Two-letter code or English name. Compared, never hides a match." },
+      birth_year: { type: "integer", description: "Compared, never hides a match." },
+      min_score: { type: "integer", minimum: 70, maximum: 100, description: "Default 80." },
+      limit: { type: "integer", minimum: 1, maximum: 50, description: "Default 10 via MCP." },
+      api_key: apiKeyProp,
+    },
+    additionalProperties: false,
+  },
+  annotations: readOnly,
+  gated: true,
+});
+
 // Public view of a tool (drop the internal `gated` flag).
 // outputSchema derived from real responses (src/lib/examples.ts). structuredContent
 // is the API body, so the same example describes both.
@@ -259,7 +286,7 @@ const TOOL_EXAMPLE: Record<string, string> = {
   get_zone_brief: "brief", get_history: "history", get_map_snapshot: "snapshot",
 };
 const publicTool = ({ gated: _g, ...t }: ToolDef) => {
-  const ex = t.name === "get_golf_weather" ? GOLF_COURSE_EXAMPLE : t.name === "find_best_golf_weather" ? GOLF_BEST_EXAMPLE : EXAMPLES[TOOL_EXAMPLE[t.name]];
+  const ex = t.name === "screen_sanctions" ? SCREEN_EXAMPLE : t.name === "get_golf_weather" ? GOLF_COURSE_EXAMPLE : t.name === "find_best_golf_weather" ? GOLF_BEST_EXAMPLE : EXAMPLES[TOOL_EXAMPLE[t.name]];
   const schema = ex === undefined ? undefined : schemaOf(ex);
   return schema && schema.type === "object" ? { ...t, outputSchema: schema } : t;
 };
@@ -366,9 +393,11 @@ async function callApi(
 
   if (res.ok) {
     if (!hasCreds) {
-      notes.push(
-        "SAMPLE MODE: no credentials were supplied, so this is the free, truncated sample response. " +
-          "For full data, send 'Authorization: Bearer <ghk_key>' on the MCP connection — free key at " +
+      notes.push(path.includes("/sanctions/")
+        ? "SAMPLE MODE: no credentials were supplied, so this is a FIXED EXAMPLE and says nothing about the name that was asked. Tell the user that the name was NOT checked. " +
+          "To check it, send 'Authorization: Bearer <ghk_key>' (free trial key at https://grid-hub.app/developers; one check takes 10 of its 100 calls) or pay $0.02 with x402."
+        : "SAMPLE MODE: no credentials were supplied, so this is a small free sample and NOT current data. Tell the user so. " +
+          "For complete, current data, send 'Authorization: Bearer <ghk_key>' on the MCP connection — free trial key (100 calls) at " +
           "https://grid-hub.app/developers — or pay per call with x402."
       );
     }
@@ -386,8 +415,8 @@ async function callApi(
   // it instead of treating it as data.
   const label =
     res.status === 402
-      ? "Payment required. The JSON below is the x402 payment requirements for this call; an x402-capable " +
-        "client can retry with an X-PAYMENT header. Alternatively get a free API key at https://grid-hub.app/developers."
+      ? "Payment required (no credentials, or the free trial key has used its 100 calls). The JSON below is the x402 payment requirements for this call; an x402-capable " +
+        "client can retry with an X-PAYMENT header. A free trial key is available at https://grid-hub.app/developers."
       : res.status === 429
         ? "Quota exceeded for this API key."
         : res.status === 401
@@ -481,6 +510,11 @@ async function runTool(
     }
     case "find_best_golf_weather":
       return callApi(app, c, "/weather/golf/best", { date: str("date"), region: str("region"), country: str("country"), limit: int("limit"), units: str("units") }, str("api_key"));
+    case "screen_sanctions": {
+      const text = (k: string) => (typeof args[k] === "number" ? String(args[k]) : str(k)) || undefined;
+      if (!str("name") && !text("imo")) return { rpcErrorCode: E_INVALID_PARAMS, message: "name or imo is required" };
+      return callApi(app, c, "/compliance/sanctions/screen", { name: str("name"), imo: text("imo"), type: str("type"), country: str("country"), birth_year: text("birth_year"), min_score: text("min_score"), limit: text("limit") ?? 10 }, str("api_key"));
+    }
     default:
       return { rpcErrorCode: E_INVALID_PARAMS, message: `unknown tool '${name}'` };
   }
@@ -505,7 +539,7 @@ export function mcpRoutes(app: Hono<{ Bindings: Env }>) {
     "Great Britain and Australia, in one normalised JSON schema. Generation mix is published for GB and US-CAISO only and carbon intensity for GB only; other zones omit those metrics. Every response carries its source attribution " +
     "and licence; repeat them when presenting data. Start with get_zone_brief for 'right now' questions and " +
     "get_history for time series. GridHub also has golf weather for 114 famous courses: list_golf_courses for ids, " +
-    "get_golf_weather for one course, find_best_golf_weather to compare. " + LIGHTNING_NOTE + AUTH_NOTE;
+    "get_golf_weather for one course, find_best_golf_weather to compare. It can also check a name against the US, UK and EU sanctions lists: screen_sanctions. " + LIGHTNING_NOTE + AUTH_NOTE;
 
   // Legacy (2025-xx) clients open a GET stream for server-initiated messages;
   // 2026-07-28 removed it. 405 is the specified answer either way. The body
