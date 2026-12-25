@@ -15,6 +15,7 @@ Live and historical electricity market data, golf weather and sanctions screenin
 | Tool | What it returns |
 |---|---|
 | `get_zone_brief` | Current price / demand (and carbon intensity for GB) ranked against the zone's own last 30 days (percentile, vs-median, min/max), 24h trend, generation mix (GB, US-CAISO), and a one-sentence summary. Best for "is electricity cheap or clean in X right now?" |
+| `find_cheapest_hours` | Price now, when it changes, and the cheapest window of N hours ahead, for 12 European zones. Best for "when should I charge the car?" |
 | `get_latest` | Most recent value of every metric one zone publishes, with unit and timestamp |
 | `get_history` | Time series for one metric over a start/end window (up to 31 days per call) |
 | `get_map_snapshot` | Headline values for all 25 zones at once — compare or rank zones |
@@ -33,7 +34,7 @@ No signup needed to start:
 
 1. **Samples** — connect with no credentials. Tools return a few real values, at least 24 hours old, so you can see the format. The sanctions tool returns a fixed example. Results are clearly marked.
 2. **Free trial key** — 100 calls in total; a sanctions check takes 10. Instant email signup at [grid-hub.app/developers](https://grid-hub.app/developers#free-key), or `POST https://api.grid-hub.app/v1/keys/signup` with `{"email": "..."}`. Send as `Authorization: Bearer <ghk_key>`.
-3. **x402 pay-per-call** — USDC on Base, $0.001–$0.02 per call, via the `X-PAYMENT` header. See [the x402 flow](https://grid-hub.app/developers).
+3. **x402 pay-per-call** — USDC on Base, $0.001–$0.003 per call, via the `X-PAYMENT` header. See [the x402 flow](https://grid-hub.app/developers).
 
 ## Setup
 

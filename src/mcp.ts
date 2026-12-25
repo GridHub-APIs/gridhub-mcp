@@ -5,6 +5,7 @@ import { GOLF_BEST_EXAMPLE, GOLF_COURSE_EXAMPLE } from "../golf/examples";
 import { Hono } from "hono";
 import { Env } from "../lib/store";
 import { ZONES } from "../lib/zones";
+import { CHEAPEST_ZONES } from "./cheapest";
 
 // MCP (Model Context Protocol) server for GridHub, mounted at /mcp.
 //
@@ -115,6 +116,28 @@ const TOOLS: ToolDef[] = [
     inputSchema: {
       type: "object",
       properties: { zone: zoneProp, api_key: apiKeyProp },
+      required: ["zone"],
+      additionalProperties: false,
+    },
+    annotations: readOnly,
+    gated: true,
+  },
+  {
+    name: "find_cheapest_hours",
+    title: "Cheapest hours ahead",
+    description:
+      "The electricity price now, when it changes, and the cheapest window of N hours in the published day-ahead " +
+      "prices, for 12 European zones. Also says what starting now would cost extra per MWh. Best tool for 'when " +
+      "should I charge the car / run the heat pump / start this job'. Prices for the next day normally appear around " +
+      "13:00 Central European time. Wholesale prices, without taxes and grid fees. " + AUTH_NOTE,
+    inputSchema: {
+      type: "object",
+      properties: {
+        zone: { type: "string", enum: CHEAPEST_ZONES, description: "European zone id. Other zones publish no prices for later hours." },
+        hours: { type: "number", minimum: 0.25, maximum: 24, description: "How long the load runs, in steps of 0.25. Default 3." },
+        before: { type: "integer", description: "Unix seconds. The run must be finished by this time." },
+        api_key: apiKeyProp,
+      },
       required: ["zone"],
       additionalProperties: false,
     },
@@ -258,7 +281,7 @@ TOOLS.push({
   description:
     "Checks one name against the US (OFAC), UK and EU sanctions lists: people, companies, ships and aircraft. Finds spelling variants, other word orders, aliases and other scripts. " +
     "Use for 'is this supplier on a sanctions list'. Report a hit as a possible match that a person must check against the official list, and never say that no match clears someone. " +
-    "Say when the lists were checked. The EU list covers asset freezes only. Costs $0.01, or 10 calls of a trial key. Searched names are not stored. " +
+    "Say when the lists were checked. The EU list covers asset freezes only. Costs $0.003, or 10 calls of a trial key. Searched names are not stored. " +
     "Without credentials it returns a fixed example, not a result for the name. " + AUTH_NOTE,
   inputSchema: {
     type: "object",
@@ -283,7 +306,7 @@ TOOLS.push({
 // is the API body, so the same example describes both.
 const TOOL_EXAMPLE: Record<string, string> = {
   list_zones: "zones", get_status: "status", get_latest: "latest",
-  get_zone_brief: "brief", get_history: "history", get_map_snapshot: "snapshot",
+  get_zone_brief: "brief", get_history: "history", find_cheapest_hours: "cheapest", get_map_snapshot: "snapshot",
 };
 const publicTool = ({ gated: _g, ...t }: ToolDef) => {
   const ex = t.name === "screen_sanctions" ? SCREEN_EXAMPLE : t.name === "get_golf_weather" ? GOLF_COURSE_EXAMPLE : t.name === "find_best_golf_weather" ? GOLF_BEST_EXAMPLE : EXAMPLES[TOOL_EXAMPLE[t.name]];
@@ -395,7 +418,7 @@ async function callApi(
     if (!hasCreds) {
       notes.push(path.includes("/sanctions/")
         ? "SAMPLE MODE: no credentials were supplied, so this is a FIXED EXAMPLE and says nothing about the name that was asked. Tell the user that the name was NOT checked. " +
-          "To check it, send 'Authorization: Bearer <ghk_key>' (free trial key at https://grid-hub.app/developers; one check takes 10 of its 100 calls) or pay $0.01 with x402."
+          "To check it, send 'Authorization: Bearer <ghk_key>' (free trial key at https://grid-hub.app/developers; one check takes 10 of its 100 calls) or pay $0.003 with x402."
         : "SAMPLE MODE: no credentials were supplied, so this is a small free sample and NOT current data. Tell the user so. " +
           "For complete, current data, send 'Authorization: Bearer <ghk_key>' on the MCP connection — free trial key (100 calls) at " +
           "https://grid-hub.app/developers — or pay per call with x402."
@@ -471,6 +494,13 @@ async function runTool(
       if (typeof z !== "string") return z;
       return callApi(app, c, `/latest/${encodeURIComponent(z)}`, {}, str("api_key"));
     }
+    case "find_cheapest_hours": {
+      const z = requireZone();
+      if (typeof z !== "string") return z;
+      const before = int("before");
+      if (Number.isNaN(before)) return { rpcErrorCode: E_INVALID_PARAMS, message: "before must be a time in Unix seconds" };
+      return callApi(app, c, `/cheapest/${encodeURIComponent(z)}`, { hours: args.hours, before }, str("api_key"));
+    }
     case "get_zone_brief": {
       const z = requireZone();
       if (typeof z !== "string") return z;
@@ -537,8 +567,8 @@ export function mcpRoutes(app: Hono<{ Bindings: Env }>) {
     "GridHub provides live and historical electricity market data — wholesale prices, demand, " +
     "interconnector flows and installed capacity — for 25 grid zones across the US, Europe, " +
     "Great Britain and Australia, in one normalised JSON schema. Generation mix is published for GB and US-CAISO only and carbon intensity for GB only; other zones omit those metrics. Every response carries its source attribution " +
-    "and licence; repeat them when presenting data. Start with get_zone_brief for 'right now' questions and " +
-    "get_history for time series. GridHub also has golf weather for 114 famous courses: list_golf_courses for ids, " +
+    "and licence; repeat them when presenting data. Start with get_zone_brief for 'right now' questions, " +
+    "find_cheapest_hours for 'when is power cheapest' in Europe and get_history for time series. GridHub also has golf weather for 114 famous courses: list_golf_courses for ids, " +
     "get_golf_weather for one course, find_best_golf_weather to compare. It can also check a name against the US, UK and EU sanctions lists: screen_sanctions. " + LIGHTNING_NOTE + AUTH_NOTE;
 
   // Legacy (2025-xx) clients open a GET stream for server-initiated messages;

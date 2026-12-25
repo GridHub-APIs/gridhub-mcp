@@ -2,8 +2,8 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "app.grid-hub/gridhub",
   "title": "GridHub: Electricity, Golf Weather, Sanctions",
-  "description": "Electricity prices for 25 grids, golf weather for 114 courses and US, UK and EU sanctions screening.",
-  "version": "1.2.0",
+  "description": "Electricity prices and cheapest hours, golf weather and US, UK and EU sanctions screening.",
+  "version": "1.3.0",
   "websiteUrl": "https://grid-hub.app/developers#mcp",
   "remotes": [
     {

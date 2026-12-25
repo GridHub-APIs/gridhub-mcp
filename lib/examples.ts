@@ -167,5 +167,68 @@ export const EXAMPLES: Record<string, any> = {
         "last_error": ""
       }
     ]
+  },
+  "cheapest": {
+    "zone": "DE-LU",
+    "zone_name": "Germany-Luxembourg",
+    "unit": "EUR/MWh",
+    "now": {
+      "price": 148.27,
+      "from": {
+        "ts": 1798189200,
+        "local": "2026-12-25T10:00:00+01:00"
+      },
+      "valid_until": {
+        "ts": 1798190100,
+        "local": "2026-12-25T10:15:00+01:00"
+      }
+    },
+    "cheapest_window": {
+      "hours": 3,
+      "start": {
+        "ts": 1798228800,
+        "local": "2026-12-25T21:00:00+01:00"
+      },
+      "end": {
+        "ts": 1798239600,
+        "local": "2026-12-26T00:00:00+01:00"
+      },
+      "average_price": 143.63
+    },
+    "start_now": {
+      "average_price": 148.53,
+      "extra_cost_vs_cheapest": 4.9
+    },
+    "cheapest_hours": [
+      {
+        "start": {
+          "ts": 1798228800,
+          "local": "2026-12-25T21:00:00+01:00"
+        },
+        "price": 146.43
+      },
+      {
+        "start": {
+          "ts": 1798232400,
+          "local": "2026-12-25T22:00:00+01:00"
+        },
+        "price": 148.2
+      },
+      {
+        "start": {
+          "ts": 1798236000,
+          "local": "2026-12-25T23:00:00+01:00"
+        },
+        "price": 136.26
+      }
+    ],
+    "average_price_ahead": 149.54,
+    "prices_until": {
+      "ts": 1798239600,
+      "local": "2026-12-26T00:00:00+01:00"
+    },
+    "note": "Wholesale day-ahead prices, without taxes and grid fees. The hours are whole clock hours in time order.",
+    "attribution": "Data: ENTSO-E Transparency Platform",
+    "license": "CC-BY-4.0"
   }
 };
