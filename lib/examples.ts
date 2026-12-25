@@ -81,24 +81,24 @@ export const EXAMPLES: Record<string, any> = {
     "license": "NESO-Open-Licence"
   },
   "latest": {
-    "zone": "GB",
+    "zone": "DE-LU",
+    "price_now": {
+      "value": 150.55,
+      "unit": "EUR/MWh",
+      "from": 1798194600,
+      "valid_until": 1798195500
+    },
     "metrics": {
-      "demand": {
-        "value": 20878,
-        "unit": "MW",
-        "ts": 1790494200,
-        "resolution": "30m"
-      },
       "price": {
-        "value": 141.97,
-        "unit": "GBP/MWh",
-        "ts": 1790467200,
-        "resolution": "30m"
+        "value": 121.88,
+        "unit": "EUR/MWh",
+        "ts": 1798238700,
+        "resolution": "15m"
       }
     },
-    "updated": 1790496352,
-    "attribution": "Supported by National Energy SO Open Data",
-    "license": "NESO-Open-Licence"
+    "updated": 1798194900,
+    "attribution": "Data: ENTSO-E Transparency Platform",
+    "license": "CC-BY-4.0"
   },
   "history": {
     "zone": "GB",

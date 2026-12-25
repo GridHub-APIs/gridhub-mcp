@@ -108,11 +108,11 @@ const TOOLS: ToolDef[] = [
     name: "get_latest",
     title: "Latest values for a zone",
     description:
-      "The most recent value of every metric one zone publishes (price and demand for every zone; generation by " +
+      "The electricity price now (price_now: the price valid at this moment and when it changes, for 12 European zones) and the " +
+      "most recent value of every metric one zone publishes (demand for every zone; price for all but the US zones; generation by " +
       "fuel for GB and US-CAISO; carbon intensity for GB; interchange where available), each with unit and timestamp. This is the right tool for 'what is the price/demand/" +
-      "carbon intensity in X right now'. Note: some European sources publish day-ahead prices, so the price " +
-      "timestamp can be up to ~36h in the future; use get_zone_brief for a strictly at-or-before-now value " +
-      "with historical context. " + AUTH_NOTE,
+      "carbon intensity in X right now'. Note: in Europe metrics.price is the newest published day-ahead price, up to ~36h " +
+      "ahead; use price_now for the current price, and get_zone_brief for it with historical context. " + AUTH_NOTE,
     inputSchema: {
       type: "object",
       properties: { zone: zoneProp, api_key: apiKeyProp },
@@ -200,7 +200,7 @@ const TOOLS: ToolDef[] = [
     name: "get_map_snapshot",
     title: "All zones right now",
     description:
-      "Current headline values for all 25 zones in one call — the cheapest way to compare zones (e.g. 'which " +
+      "Current headline values for all 25 zones in one call; European zones have price_now, the price valid at this moment (metrics.price there can be for a later hour) — the cheapest way to compare zones (e.g. 'which " +
       "European zone has the lowest price right now', 'rank US ISOs by demand'). Rebuilt every 5 " +
       "minutes. " + AUTH_NOTE,
     inputSchema: {

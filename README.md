@@ -16,9 +16,9 @@ Live and historical electricity market data, golf weather and sanctions screenin
 |---|---|
 | `get_zone_brief` | Current price / demand (and carbon intensity for GB) ranked against the zone's own last 30 days (percentile, vs-median, min/max), 24h trend, generation mix (GB, US-CAISO), and a one-sentence summary. Best for "is electricity cheap or clean in X right now?" |
 | `find_cheapest_hours` | Price now, when it changes, and the cheapest window of N hours ahead, for 12 European zones. Best for "when should I charge the car?" |
-| `get_latest` | Most recent value of every metric one zone publishes, with unit and timestamp |
+| `get_latest` | Price now (`price_now`, European zones) and the most recent value of every metric one zone publishes, with unit and timestamp |
 | `get_history` | Time series for one metric over a start/end window (up to 31 days per call) |
-| `get_map_snapshot` | Headline values for all 25 zones at once — compare or rank zones |
+| `get_map_snapshot` | Headline values for all 25 zones at once, with `price_now` for European zones — compare or rank zones |
 | `list_zones` | Zone ids, names, sources, currencies, licences (free) |
 | `get_status` | Ingestion freshness per source and zone (free) |
 | `get_golf_weather` | Forecast for one course: now, hourly, about 9 days ahead, best 4-hour tee window per day, score with reasons |
