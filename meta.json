@@ -1,0 +1,13 @@
+{
+ "source": "https://sanctionslistservice.ofac.treas.gov",
+ "fetched_at": 1798314285,
+ "last_modified": 1797611552,
+ "sha256": {
+  "ADD.CSV": "e834a2499f5079d9dde18a407755848c7984dd4c730e0c7673f2c9357302bb93",
+  "ALT.CSV": "311110463230496d876ea15dab1030d7aae84e05d73ae9a08938389cbfffc59d",
+  "CONS_ADD.CSV": "ccd31b540b0f864ff07ffbb3faab645d96db04561a5797915cf992a43fd2128a",
+  "CONS_ALT.CSV": "106ba0e33579c5d20693e414ad66a9145329f1db012a18c3bdc8f84491a32b81",
+  "CONS_PRIM.CSV": "4fe4f7faf8c5c329bb9f7cd5e145794aa267b21ec2ee5df82bacdd1d60a20545",
+  "SDN.CSV": "067395a42033cca889fc746155a93f79a566d625c94673ae0e34c12714ceb0f8"
+ }
+}
